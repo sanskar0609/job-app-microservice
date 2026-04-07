@@ -1,21 +1,26 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import './App.css';
+import './index.css';
+import { ThemeProvider } from './context/ThemeContext';
+import Navbar from './componenets/Navbar';
+import HomePage from './componenets/HomePage';
 import Company_ms from './componenets/Company_ms';
 import JobList from './componenets/JobList';
 import ReviewUI from './componenets/ReviewUI';
-import Navbar from './componenets/Navbar'; // Optional: For navigation links
 
 function App() {
   return (
-    <Router>
-      <Navbar />
-      <Routes>
-        <Route path="/" element={<Company_ms />} />
-        <Route path="/jobs" element={<JobList />} />
-        <Route path="/reviews" element={<ReviewUI />} />
-      </Routes>
-    </Router>
+    <ThemeProvider>
+      <Router>
+        <Navbar />
+        <Routes>
+          <Route path="/"          element={<HomePage />} />
+          <Route path="/companies" element={<Company_ms />} />
+          <Route path="/jobs"      element={<JobList />} />
+          <Route path="/reviews"   element={<ReviewUI />} />
+        </Routes>
+      </Router>
+    </ThemeProvider>
   );
 }
 

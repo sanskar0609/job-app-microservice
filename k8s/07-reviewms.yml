@@ -1,0 +1,91 @@
+########################################################
+# Review Microservice – Deployment
+########################################################
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reviewms
+  namespace: job-app
+  labels:
+    app: reviewms
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: reviewms
+  template:
+    metadata:
+      labels:
+        app: reviewms
+    spec:
+      initContainers:
+        - name: wait-for-postgres
+          image: busybox
+          command:
+            - sh
+            - -c
+            - |
+              until nc -z postgres-service 5432; do
+                echo "Waiting for postgres...";
+                sleep 3;
+              done
+      containers:
+        - name: reviewms
+          # Replace 'your-dockerhub-username' with your actual Docker Hub username
+          image: your-dockerhub-username/reviewms:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 7074
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://postgres-service:5432/review"
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_USER
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            - name: SPRING_JPA_HIBERNATE_DDL_AUTO
+              value: "update"
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 7074
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 7074
+            initialDelaySeconds: 45
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+
+---
+########################################################
+# Review Microservice – ClusterIP Service
+########################################################
+apiVersion: v1
+kind: Service
+metadata:
+  name: reviewms-service
+  namespace: job-app
+spec:
+  selector:
+    app: reviewms
+  ports:
+    - protocol: TCP
+      port: 7074
+      targetPort: 7074
+  type: ClusterIP
