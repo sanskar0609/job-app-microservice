@@ -1,0 +1,60 @@
+########################################################
+# Frontend (React/Vite + Nginx) – Deployment
+########################################################
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: job-app
+  labels:
+    app: frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          # Replace 'your-dockerhub-username' with your actual Docker Hub username
+          image: your-dockerhub-username/job-frontend:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "100m"
+            limits:
+              memory: "128Mi"
+              cpu: "200m"
+
+---
+########################################################
+# Frontend – Service (LoadBalancer for external access)
+########################################################
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+  namespace: job-app
+spec:
+  selector:
+    app: frontend
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+  # Use NodePort if you are on a local cluster (minikube/kind)
+  # Change to LoadBalancer for cloud (GKE, EKS, AKS)
+  type: LoadBalancer

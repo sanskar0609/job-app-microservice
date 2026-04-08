@@ -1,0 +1,56 @@
+########################################################
+# Ingress – Single entry point for the application
+########################################################
+# Prerequisites:
+#   kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.10.1/deploy/static/provider/cloud/deploy.yaml
+#
+# For minikube:  minikube addons enable ingress
+########################################################
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: job-app-ingress
+  namespace: job-app
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+spec:
+  ingressClassName: nginx
+  rules:
+    # Replace 'job-app.local' with your domain name in production
+    - host: job-app.local
+      http:
+        paths:
+          # Frontend (catch-all)
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend-service
+                port:
+                  number: 80
+          # Job microservice API
+          - path: /jobs
+            pathType: Prefix
+            backend:
+              service:
+                name: jobms-service
+                port:
+                  number: 7072
+          # Company microservice API
+          - path: /companies
+            pathType: Prefix
+            backend:
+              service:
+                name: companyms-service
+                port:
+                  number: 7073
+          # Review microservice API
+          - path: /reviews
+            pathType: Prefix
+            backend:
+              service:
+                name: reviewms-service
+                port:
+                  number: 7074

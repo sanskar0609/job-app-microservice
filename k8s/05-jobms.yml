@@ -1,0 +1,92 @@
+########################################################
+# Job Microservice – Deployment
+########################################################
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jobms
+  namespace: job-app
+  labels:
+    app: jobms
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: jobms
+  template:
+    metadata:
+      labels:
+        app: jobms
+    spec:
+      initContainers:
+        # Wait for Postgres before starting the app
+        - name: wait-for-postgres
+          image: busybox
+          command:
+            - sh
+            - -c
+            - |
+              until nc -z postgres-service 5432; do
+                echo "Waiting for postgres...";
+                sleep 3;
+              done
+      containers:
+        - name: jobms
+          # Replace 'your-dockerhub-username' with your actual Docker Hub username
+          image: your-dockerhub-username/jobms:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 7072
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://postgres-service:5432/job"
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_USER
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            - name: SPRING_JPA_HIBERNATE_DDL_AUTO
+              value: "update"
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 7072
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 7072
+            initialDelaySeconds: 45
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+
+---
+########################################################
+# Job Microservice – ClusterIP Service
+########################################################
+apiVersion: v1
+kind: Service
+metadata:
+  name: jobms-service
+  namespace: job-app
+spec:
+  selector:
+    app: jobms
+  ports:
+    - protocol: TCP
+      port: 7072
+      targetPort: 7072
+  type: ClusterIP

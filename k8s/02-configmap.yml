@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-config
+  namespace: job-app
+data:
+  # Each microservice connects to its own logical database.
+  # All three databases live in the same postgres pod for simplicity.
+  JOBMS_DB: "job"
+  COMPANYMS_DB: "company"
+  REVIEWMS_DB: "review"
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: job-app
+data:
+  # Internal K8s service DNS names used by each microservice
+  POSTGRES_HOST: "postgres-service"
+  POSTGRES_PORT: "5432"
